@@ -283,7 +283,7 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
 | Gate | Resultado |
 |---|---|
 | Backend (Jest) | **296/296** |
-| Frontend (Vitest) | **577/577** |
+| Frontend (Vitest) | **579/579** |
 | Type-check + build | verdes |
 | ESLint (frontend) | 0 erros |
 | Contraste (`check:contrast`) | 45/45 pares AA |
@@ -317,6 +317,11 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
   redirecionado de `/table`; contagem de pausa no celular; perfil sem estado
   fantasma; limite de 8 jogadores no backend; bootstrap de entrada por código
   com “Carregando a mesa…” e resync automático.
+- Reauditoria v1.1.4 (2026-11-30): link da TV persistido por sessão do
+  navegador, cabeçalho sem “Preparando/Nenhuma cena ativa” durante hidratação,
+  `aria-expanded`/`aria-controls` no Histórico, pill de chamada com 44 px,
+  “Entrar com código” único no lobby, anúncio de redirecionamento único e
+  timeout/erro com retry para imagem externa no celular.
 
 ## 9. Invariantes
 

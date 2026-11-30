@@ -25,15 +25,39 @@ const loading = ref(false)
 const error = ref('')
 const copied = ref(false)
 
+/** O servidor só devolve o token uma vez; guardamos o link nesta sessão. */
+function storageKey(tableId: string): string {
+  return `tod:displayUrl:${tableId}`
+}
+
+function readCachedUrl(tableId: string | undefined): string {
+  if (!tableId || typeof sessionStorage === 'undefined') return ''
+  try {
+    return sessionStorage.getItem(storageKey(tableId)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function cacheUrl(tableId: string, url: string): void {
+  if (typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.setItem(storageKey(tableId), url)
+  } catch {
+    // Sem storage: o link continua visível enquanto o diálogo estiver aberto.
+  }
+}
+
 watch(
   () => [props.open, props.table?._id] as const,
-  ([open]) => {
+  ([open, tableId]) => {
     if (!open) return
-    displayUrl.value = ''
+    displayUrl.value = readCachedUrl(tableId)
     error.value = ''
     copied.value = false
     loading.value = false
   },
+  { immediate: true },
 )
 
 function close() {
@@ -48,6 +72,7 @@ async function generate() {
   try {
     const result = await createDisplayToken(props.table._id)
     displayUrl.value = result.displayUrl
+    cacheUrl(props.table._id, result.displayUrl)
   } catch (err) {
     error.value =
       err instanceof TypeError
@@ -93,9 +118,13 @@ async function copy() {
       <template v-if="canManage">
         <div class="tv-dialog__warning">
           <Icon name="alert" :size="16" />
-          <p>
+          <p v-if="displayUrl">
             Gerar um link novo <strong>desconecta a TV que já estiver aberta</strong>. Use o link
             abaixo para a TV desta sessão.
+          </p>
+          <p v-else>
+            Gere o link uma vez: ele fica guardado nesta sessão do navegador e pode ser reexibido
+            sem rotacionar. Gerar outro link <strong>desconecta a TV que já estiver aberta</strong>.
           </p>
         </div>
 

@@ -333,10 +333,6 @@ watch(
           <Icon name="plus" :size="16" />
           Criar mesa
         </button>
-        <button type="button" class="btn outline" @click="openJoin()">
-          <Icon name="link" :size="16" />
-          Entrar com código
-        </button>
         <RouterLink to="/systems" class="btn ghost">Ver sistemas</RouterLink>
       </div>
     </EmptyState>

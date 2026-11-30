@@ -271,8 +271,12 @@ async function handleCharacterDelete() {
   }
 }
 
-const tableName = computed(() => currentTable.value?.name ?? 'Mesa');
-const sceneName = computed(() => activeScene.value?.name ?? 'Nenhuma cena ativa');
+const tableName = computed(() =>
+  tableReady.value ? currentTable.value?.name ?? 'Mesa' : 'Conectando…',
+);
+const sceneName = computed(() =>
+  tableReady.value ? activeScene.value?.name ?? 'Nenhuma cena ativa' : 'Carregando a cena…',
+);
 /**
  * Cena de imagem é handout/exploração: o jogador vê só a imagem (pinça, pan e
  * zoom), sem grade, tokens, turno, iniciativa, ficha de token ou "Mover".
@@ -294,6 +298,7 @@ const canMove = computed(
 const canEndTurn = computed(() => isMyTurn.value && !isOffline.value);
 
 const statusLabel = computed(() => {
+  if (!tableReady.value) return 'Conectando';
   switch (sessionStatus.value) {
     case 'PREPARING':
       return 'Preparando';
@@ -305,8 +310,11 @@ const statusLabel = computed(() => {
       return 'Ao vivo';
   }
 });
-const statusTone = computed(() => `is-${sessionStatus.value.toLowerCase()}`);
+const statusTone = computed(() =>
+  tableReady.value ? `is-${sessionStatus.value.toLowerCase()}` : 'is-loading',
+);
 const statusShortLabel = computed(() => {
+  if (!tableReady.value) return '…';
   switch (sessionStatus.value) {
     case 'PREPARING':
       return 'Prep.';
@@ -1255,13 +1263,13 @@ onBeforeUnmount(() => {
       :aria-label="isImageScene ? 'Imagem da cena' : 'Tabuleiro'"
     >
       <PlayerImageScene
-        v-if="isImageScene"
+        v-if="tableReady && isImageScene"
         :image-url="currentMapUrl"
         :scene-name="sceneName"
       />
 
       <PlayerBoard
-        v-else
+        v-else-if="tableReady"
         ref="boardRef"
         :squares="squares"
         :grid-width="gridWidth"
@@ -1751,9 +1759,11 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  min-height: 32px;
-  padding: 0 6px;
+  min-width: var(--target-min, 44px);
+  min-height: var(--target-min, 44px);
+  padding: 0 8px;
   border: 1px solid rgb(92 155 133 / 0.5);
   border-radius: var(--radius-xs);
   color: var(--success-ink);

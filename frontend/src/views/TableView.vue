@@ -202,6 +202,7 @@ function guardViewerRole() {
     accessRedirecting.value = false;
     return;
   }
+  if (accessRedirecting.value) return;
   accessRedirecting.value = true;
   toast.info('Esta mesa é do Mestre; abrindo o modo jogador.');
   void router.replace({ name: 'play', params: { tableId } });
@@ -256,7 +257,9 @@ const displayConnected = computed(
   () => sessionExtras.value.presence?.some((entry) => entry.role === 'DISPLAY') ?? false,
 );
 
-const tableName = computed(() => currentTable.value?.name || 'Mesa');
+const tableName = computed(() =>
+  tableReady.value ? currentTable.value?.name || 'Mesa' : 'Carregando…',
+);
 const dmId = computed(() => currentTable.value?.dm?._id || '');
 const ownerOptions = computed(() => {
   const dm = currentTable.value?.dm;
@@ -308,6 +311,7 @@ function presenceRoleLabel(role: string): string {
 }
 
 const statusLabel = computed(() => {
+  if (!tableReady.value) return 'Conectando';
   switch (sessionStatus.value) {
     case 'LIVE':
       return 'Ao vivo';
@@ -319,7 +323,9 @@ const statusLabel = computed(() => {
       return 'Preparando';
   }
 });
-const statusTone = computed(() => sessionStatus.value.toLowerCase());
+const statusTone = computed(() =>
+  tableReady.value ? sessionStatus.value.toLowerCase() : 'loading',
+);
 
 const sceneIndex = computed(
   () => scenes.value.findIndex((scene) => scene._id === activeSceneId.value),
@@ -2513,7 +2519,9 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
             :title="activeScene?.name || 'Nenhuma cena ativa'"
             @click="openScenePicker"
           >
-            <span class="scene-switch__name">{{ activeScene?.name || 'Nenhuma cena ativa' }}</span>
+            <span class="scene-switch__name">
+              {{ tableReady ? activeScene?.name || 'Nenhuma cena ativa' : 'Carregando a cena…' }}
+            </span>
             <Icon name="chevronDown" :size="14" aria-hidden="true" />
           </button>
           <button
@@ -2905,7 +2913,9 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
             class="log-toggle-btn dm-panel__dock-item"
             :class="{ open: showActionLog }"
             type="button"
-                :aria-expanded="showActionLog"
+            aria-haspopup="dialog"
+            aria-controls="history-drawer"
+            :aria-expanded="showActionLog"
             @click="toggleActionLog"
           >
             <Icon name="book" :size="16" aria-hidden="true" />
@@ -2946,6 +2956,8 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
         class="log-toggle-btn"
         :class="{ open: showActionLog }"
         type="button"
+        aria-haspopup="dialog"
+        aria-controls="history-drawer"
         :aria-expanded="showActionLog"
         @click="toggleActionLog"
       >
@@ -2984,6 +2996,8 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
         class="log-toggle-btn mobile-bar__item"
         :class="{ open: showActionLog }"
         type="button"
+        aria-haspopup="dialog"
+        aria-controls="history-drawer"
         :aria-expanded="showActionLog"
         @click="toggleActionLog"
       >
