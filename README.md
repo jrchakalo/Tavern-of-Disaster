@@ -249,7 +249,7 @@ de keep-alive mantém o free tier do Render acordado.
 - **API:** Render — https://tavern-of-disaster-api.onrender.com (free tier hiberna; o primeiro acesso pode levar ~20 s, mitigado pelo workflow `keepalive.yml`)
 - **Banco:** MongoDB Atlas M0
 - **Storage:** driver `local` por padrão; Supabase Storage opcional
-- **Voz/vídeo:** STUN + TURN (Metered Open Relay) opcional; a produção atual usa STUN e a interface avisa quando não há TURN configurado
+- **Voz/vídeo:** STUN + TURN (Metered Open Relay); a produção tem TURN configurado e a interface avisa quando ele não está disponível
 
 O passo a passo, secrets, backup/restore e smoke estão em
 [`docs/OPERATIONS.md`](./docs/OPERATIONS.md). A aplicação não commita PDFs de
