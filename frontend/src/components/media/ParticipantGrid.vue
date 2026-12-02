@@ -13,13 +13,20 @@ withDefaults(
      * A grade completa abre em um diálogo a partir do botão “Na chamada”.
      */
     preview?: boolean;
+    /** Mestre pode remover participantes da chamada (não da mesa). */
+    canModerate?: boolean;
   }>(),
   {
     floating: false,
     compact: false,
     preview: false,
+    canModerate: false,
   },
 );
+
+const emit = defineEmits<{
+  (e: 'kick', peerId: string, username: string): void;
+}>();
 
 const store = useMediaStore();
 
@@ -197,6 +204,20 @@ function connectionTitle(tile: ParticipantTile): string {
         :muted="store.deafened"
       ></audio>
 
+      <button
+        v-if="canModerate && !tile.local"
+        type="button"
+        class="media-tile__kick"
+        :aria-label="`Remover ${tile.username} da chamada`"
+        :title="`Remover ${tile.username} da chamada`"
+        @click.stop="emit('kick', tile.key, tile.username)"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v2.5a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h2.5a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.6 9.91" />
+          <path d="m2 2 20 20" />
+        </svg>
+      </button>
+
       <footer class="media-tile__footer">
         <span class="media-tile__name">{{ tile.username }}</span>
         <span class="media-tile__badges">
@@ -230,6 +251,26 @@ function connectionTitle(tile: ParticipantTile): string {
 </template>
 
 <style scoped>
+.media-tile__kick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: rgb(18 23 26 / 0.9);
+  color: var(--danger-ink, #e07a7a);
+}
+.media-tile__kick:hover,
+.media-tile__kick:focus-visible {
+  border-color: var(--danger-ink, #e07a7a);
+  background: rgb(80 24 24 / 0.9);
+}
 /* Superfície de ficha: painel sólido, sem vidro. */
 .participant-grid {
   display: grid;

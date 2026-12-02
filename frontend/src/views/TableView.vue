@@ -238,6 +238,9 @@ const callDialogOpen = ref(false);
 /** Confirmação de entrada: só pede microfone/câmera depois do "Entrar". */
 const preCallOpen = ref(false);
 const preCallJoining = ref(false);
+/** Moderação da chamada: alvo do diálogo de remoção (não remove da mesa). */
+const kickTarget = ref<{ peerId: string; username: string } | null>(null);
+const kickPending = ref(false);
 /** `/table` é rota do Mestre; o sheet só existe se um jogador legado abrir Dados. */
 const showPlayerDiceSheet = ref(false);
 const diceAnimationVisible = ref(false);
@@ -976,6 +979,30 @@ function closePreCallDialog() {
   if (preCallJoining.value || mediaStore.connecting) return;
   preCallOpen.value = false;
   mediaStore.clearError();
+}
+
+function requestKick(peerId: string, username: string) {
+  if (!isDM.value || !peerId) return;
+  kickTarget.value = { peerId, username };
+}
+
+function closeKickDialog() {
+  if (kickPending.value) return;
+  kickTarget.value = null;
+}
+
+async function confirmKick() {
+  const target = kickTarget.value;
+  if (!target || kickPending.value) return;
+  kickPending.value = true;
+  const ok = await mediaStore.kickPeer(target.peerId);
+  kickPending.value = false;
+  if (ok) {
+    kickTarget.value = null;
+    toast.success(`${target.username} foi removido da chamada.`);
+  } else {
+    toast.error('Não foi possível remover o participante da chamada.');
+  }
 }
 
 /** Sair pelo diálogo da chamada deixa a pílula: reentrar volta à pré-chamada. */
@@ -3248,6 +3275,26 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
     </BaseDialog>
 
     <BaseDialog
+      :open="Boolean(kickTarget)"
+      title="Remover da chamada"
+      @update:open="(value) => { if (!value) closeKickDialog(); }"
+      @close="closeKickDialog"
+    >
+      <p class="kick-dialog__text">
+        Remover <strong>{{ kickTarget?.username }}</strong> da chamada? A pessoa continua na mesa
+        e pode entrar de novo.
+      </p>
+      <template #footer>
+        <button type="button" class="btn btn-sm alt" :disabled="kickPending" @click="closeKickDialog">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-sm danger" :disabled="kickPending" @click="confirmKick">
+          {{ kickPending ? 'Removendo…' : 'Remover da chamada' }}
+        </button>
+      </template>
+    </BaseDialog>
+
+    <BaseDialog
       :open="callDialogOpen"
       title="Chamada"
       :variant="isMobileLayout ? 'sheet' : 'dialog'"
@@ -3262,7 +3309,11 @@ function calculateSquareArea(originId: string, sideMeters: number): string[] {
           </template>
           <template v-else>Ninguém na chamada ainda.</template>
         </p>
-        <ParticipantGrid v-if="callDialogOpen" />
+        <ParticipantGrid
+          v-if="callDialogOpen"
+          :can-moderate="isDM"
+          @kick="requestKick"
+        />
         <MediaDock
           v-if="callDialogOpen"
           :table-id="tableId"

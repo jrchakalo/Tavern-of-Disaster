@@ -170,4 +170,24 @@ describe('ParticipantGrid', () => {
     wrapper.unmount();
     closed.unmount();
   });
+
+  it('só o Mestre vê remover e o clique emite o peer correto', async () => {
+    const s = store();
+    s.joined = true;
+    s.peers = [remote(), remote({ peerId: 'peer-2', username: 'Bram' })];
+
+    const asPlayer = mount(ParticipantGrid);
+    expect(asPlayer.findAll('.media-tile__kick')).toHaveLength(0);
+    asPlayer.unmount();
+
+    const asDm = mount(ParticipantGrid, { props: { canModerate: true } });
+    const buttons = asDm.findAll('.media-tile__kick');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].attributes('aria-label')).toBe('Remover Lyra da chamada');
+    await buttons[1].trigger('click');
+    expect(asDm.emitted('kick')).toEqual([['peer-2', 'Bram']]);
+    // O tile local nunca tem botão de remoção.
+    expect(asDm.get('[data-peer-id="local"]').find('.media-tile__kick').exists()).toBe(false);
+    asDm.unmount();
+  });
 });

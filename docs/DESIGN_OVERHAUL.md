@@ -282,14 +282,15 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
 
 | Gate | Resultado |
 |---|---|
-| Backend (Jest) | **296/296** |
-| Frontend (Vitest) | **580/580** |
+| Backend (Jest) | **304/304** |
+| Frontend (Vitest) | **586/586** |
 | Type-check + build | verdes |
 | ESLint (frontend) | 0 erros |
 | Contraste (`check:contrast`) | 45/45 pares AA |
 | E2E (Playwright, Chrome) | **84/84** |
 | axe (11 rotas) | **0 critical/serious** |
 | Caos (6 clientes) | **PASS** |
+| Soak (30 min, 6 clientes) | **PASS** — 1146 iterações, revisão 570, RSS 69 MB estável |
 | Assets públicos | 256 KB |
 | Produção | frontend Vercel + API Render no ar; login por identificador validado |
 
@@ -326,6 +327,11 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
   mínima de ~34 px, centrada no token) e oferece “Ver mapa inteiro”; mapas
   grandes deixam de abrir com células de ~18 px. O aviso de cena sem mapa saiu
   de dentro da câmera e virou um chip fixo, sem escalar com o zoom.
+- Ciclo de conta: alterar senha logado e excluir conta com cascata (mesas,
+  fichas, tokens, assets, chat, rolagens e sessões), transferindo tokens de
+  mesas de terceiros para o Mestre. Reset por e-mail fica pendente de provedor.
+- Moderação da chamada: o Mestre vê “Remover da chamada” na grade de
+  participantes, com confirmação; o jogador sai da chamada e continua na mesa.
 
 ## 9. Invariantes
 

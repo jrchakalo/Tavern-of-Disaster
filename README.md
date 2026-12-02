@@ -11,8 +11,8 @@
     <img alt="Licença" src="https://img.shields.io/badge/licença-MIT-2F6C84?style=flat-square" />
   </p>
   <p>
-    <img alt="Backend" src="https://img.shields.io/badge/backend-296%20testes-7FB6C9?style=flat-square" />
-    <img alt="Frontend" src="https://img.shields.io/badge/frontend-580%20testes-7FB6C9?style=flat-square" />
+    <img alt="Backend" src="https://img.shields.io/badge/backend-304%20testes-7FB6C9?style=flat-square" />
+    <img alt="Frontend" src="https://img.shields.io/badge/frontend-586%20testes-7FB6C9?style=flat-square" />
     <img alt="E2E" src="https://img.shields.io/badge/E2E-84%2F84-7FB6C9?style=flat-square" />
     <img alt="axe" src="https://img.shields.io/badge/axe-11%2F11%20AA-7FB6C9?style=flat-square" />
   </p>
@@ -108,8 +108,15 @@ O servidor é a fonte da verdade. Toda mutação de estado passa por revisão, a
 - Dado assinatura em ficha de papel com carimbo “REGISTRADO”, SVG real de d4–d20 e respeito a `prefers-reduced-motion`.
 - Sem `rev`, role ou debug visível.
 
+### Conta e perfil
+- Login por usuário ou e-mail, perfil, avatar, cor de régua e sistema favorito.
+- **Alterar senha** logado, exigindo a senha atual; a sessão local é encerrada após a troca.
+- **Excluir conta** com confirmação por senha + username; mesas próprias, fichas, assets e conteúdo autoral são removidos, e tokens em mesas de terceiros passam ao Mestre.
+- Reset por e-mail ainda não está disponível (depende de provedor de e-mail).
+
 ### Online e mídia
-- Chamada WebRTC em malha com STUN/TURN, mute/deafen, câmera e compartilhamento de tela onde o navegador suporta (Mestre e jogador); o backend já suporta moderação da chamada.
+- Chamada WebRTC em malha com STUN/TURN, mute/deafen, câmera e compartilhamento de tela onde o navegador suporta (Mestre e jogador).
+- **Moderação da chamada:** o Mestre remove um participante da chamada pela grade, sem removê-lo da mesa.
 - Chat persistido, menções e mensagens de sistema.
 - Fichas e tokens sincronizados; alterações de PV/CA feitas por outro cliente chegam à ficha aberta.
 - Upload de mapas, tokens e avatares com quota por mesa e limpeza de assets órfãos.
@@ -236,8 +243,8 @@ cd tests/e2e && SOAK_MINUTES=30 node ../sim/soak.mjs
 
 | Gate | Resultado atual |
 |---|---|
-| Backend | **296/296** |
-| Frontend | **580/580** |
+| Backend | **304/304** |
+| Frontend | **586/586** |
 | E2E | **84/84** |
 | axe (11 rotas, inclui `/profile` e `/play` a 320 px) | **0 critical/serious** |
 | Caos (6 clientes) | **PASS** |
@@ -268,9 +275,8 @@ Itens ainda fora do beta, em ordem aproximada:
 - Múltiplas TVs / espectadores
 - Notas de campanha e linha do tempo
 - XP, level-up e automação de progressão
-- Reset de senha e gestão de conta
+- Reset de senha por e-mail (requer provedor de e-mail)
 - Gravação de sessão e exportação de log
-- Moderação da chamada no cockpit (remover participante)
 - Medições persistentes para jogadores e biblioteca de templates de cena
 
 ## Contribuindo

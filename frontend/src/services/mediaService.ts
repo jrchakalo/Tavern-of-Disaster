@@ -287,6 +287,13 @@ export class MediaService {
     }
   }
 
+  /** Mestre remove um participante da chamada (não da mesa). */
+  async kickPeer(peerId: string): Promise<boolean> {
+    if (!this.tableId || !peerId) return false;
+    const ack = await socketService.kickFromMedia({ tableId: this.tableId, peerId });
+    return ack?.ok === true;
+  }
+
   async leave(options: { reason?: string } = {}): Promise<void> {
     const tableId = this.tableId;
     const wasJoined = this.joined;

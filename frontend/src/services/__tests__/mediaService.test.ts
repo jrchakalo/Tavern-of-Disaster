@@ -10,6 +10,7 @@ const socketState = vi.hoisted(() => {
     getPeerId: vi.fn(() => 'peer-self'),
     joinMedia: vi.fn(async () => okAck),
     leaveMedia: vi.fn(async () => okAck),
+    kickFromMedia: vi.fn(async () => okAck),
     sendMediaOffer: vi.fn(async () => okAck),
     sendMediaAnswer: vi.fn(async () => okAck),
     sendMediaIce: vi.fn(async () => okAck),
@@ -284,6 +285,18 @@ describe('mediaService — mesh WebRTC', () => {
     expect(snapshot.joined).toBe(false);
     expect(snapshot.localStream).toBeNull();
     expect(snapshot.peers).toHaveLength(0);
+  });
+
+  it('kickPeer envia a remoção apenas quando está na chamada', async () => {
+    expect(await mediaService.kickPeer('peer-2')).toBe(false);
+    expect(socketState.mock.kickFromMedia).not.toHaveBeenCalled();
+
+    await mediaService.join('table-1');
+    expect(await mediaService.kickPeer('peer-2')).toBe(true);
+    expect(socketState.mock.kickFromMedia).toHaveBeenCalledWith({
+      tableId: 'table-1',
+      peerId: 'peer-2',
+    });
   });
 
   it('erro de permissão de microfone aparece em pt-BR e não entra na sala', async () => {

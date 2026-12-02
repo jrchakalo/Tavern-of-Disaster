@@ -109,6 +109,10 @@ export const useMediaStore = defineStore('media', () => {
     await mediaService.leave();
   }
 
+  async function kickPeer(peerId: string): Promise<boolean> {
+    return mediaService.kickPeer(peerId);
+  }
+
   function toggleMic(): void {
     mediaService.toggleMic();
   }
@@ -170,6 +174,7 @@ export const useMediaStore = defineStore('media', () => {
     reset,
     join,
     leave,
+    kickPeer,
     // ações
     toggleMic,
     toggleDeafen,
