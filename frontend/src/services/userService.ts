@@ -41,3 +41,25 @@ export function updateMe(payload: Partial<UserProfileDTO>): Promise<UserProfileD
     body: JSON.stringify(payload),
   }).then(handleResponse<UserProfileDTO>);
 }
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return fetch(`${API_BASE_URL}/api/users/me/password`, {
+    method: 'PUT',
+    headers: buildHeaders(true),
+    body: JSON.stringify({ currentPassword, newPassword }),
+  }).then(handleResponse<{ message: string }>);
+}
+
+export function deleteAccount(
+  password: string,
+  confirmUsername: string,
+): Promise<{ message: string }> {
+  return fetch(`${API_BASE_URL}/api/users/me`, {
+    method: 'DELETE',
+    headers: buildHeaders(true),
+    body: JSON.stringify({ password, confirmUsername }),
+  }).then(handleResponse<{ message: string }>);
+}
