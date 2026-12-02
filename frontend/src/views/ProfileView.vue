@@ -5,6 +5,7 @@ import { storeToRefs } from 'pinia'
 import { useUserStore } from '../stores/userStore'
 import { useSystemStore } from '../stores/systemStore'
 import { clearAuthToken } from '../services/authService'
+import { changePassword, deleteAccount } from '../services/userService'
 import { toast } from '../services/toast'
 import { uploadAvatar } from '../services/storageService'
 import { systemDisplayName } from '../services/systemLabels'
@@ -19,6 +20,7 @@ import {
 } from '../services/profileDraft'
 import BaseDialog from '../components/ui/BaseDialog.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import PasswordField from '../components/auth/PasswordField.vue'
 import Icon from '../components/Icon.vue'
 
 const userStore = useUserStore()
@@ -41,6 +43,18 @@ const leaveOpen = ref(false)
 const pendingPath = ref<string | null>(null)
 const pendingLogout = ref(false)
 let leaveAllowed = false
+
+const passwordOpen = ref(false)
+const passwordSubmitting = ref(false)
+const passwordServerError = ref('')
+const passwordForm = reactive({ current: '', next: '', confirm: '' })
+const passwordErrors = ref<{ current?: string; next?: string; confirm?: string }>({})
+
+const deleteOpen = ref(false)
+const deleteSubmitting = ref(false)
+const deleteServerError = ref('')
+const deleteForm = reactive({ password: '', confirmUsername: '' })
+const deleteErrors = ref<{ password?: string; confirmUsername?: string }>({})
 
 const hasChanges = computed(() => isProfileDirty(form, profile.value))
 const isUploading = computed(() => uploadProgress.value !== null)
@@ -220,6 +234,130 @@ function performLogout() {
   userStore.clear()
   toast.info('Você saiu.')
   router.push({ name: 'login' })
+}
+
+function requestErrorMessage(err: unknown, fallback: string) {
+  if (err instanceof TypeError) {
+    return 'Sem conexão com o servidor. Verifique a rede e tente de novo.'
+  }
+  return err instanceof Error ? err.message : fallback
+}
+
+function openPasswordDialog() {
+  passwordForm.current = ''
+  passwordForm.next = ''
+  passwordForm.confirm = ''
+  passwordErrors.value = {}
+  passwordServerError.value = ''
+  passwordOpen.value = true
+}
+
+function clearPasswordError(field: 'current' | 'next' | 'confirm') {
+  if (!passwordErrors.value[field]) return
+  passwordErrors.value = { ...passwordErrors.value, [field]: undefined }
+  passwordServerError.value = ''
+}
+
+function validatePasswordForm(): boolean {
+  const next: { current?: string; next?: string; confirm?: string } = {}
+  if (!passwordForm.current) {
+    next.current = 'Informe a senha atual.'
+  }
+  if (!passwordForm.next) {
+    next.next = 'Informe a nova senha.'
+  } else if (passwordForm.next.length < 8) {
+    next.next = 'A nova senha deve ter pelo menos 8 caracteres.'
+  } else if (passwordForm.next === passwordForm.current) {
+    next.next = 'A nova senha precisa ser diferente da atual.'
+  }
+  if (!passwordForm.confirm) {
+    next.confirm = 'Repita a nova senha.'
+  } else if (passwordForm.confirm !== passwordForm.next) {
+    next.confirm = 'As senhas não são iguais.'
+  }
+  passwordErrors.value = next
+  return Object.keys(next).length === 0
+}
+
+async function submitPasswordChange() {
+  if (passwordSubmitting.value) return
+  passwordServerError.value = ''
+  if (!validatePasswordForm()) return
+
+  passwordSubmitting.value = true
+  try {
+    await changePassword(passwordForm.current, passwordForm.next)
+    passwordOpen.value = false
+    // Sem revogação de JWT no backend: encerra esta sessão e pede login novo.
+    leaveAllowed = true
+    clearAuthToken()
+    userStore.clear()
+    toast.success('Senha alterada. Entre de novo.')
+    await router.push({
+      name: 'login',
+      query: { message: 'Senha alterada. Entre de novo.' },
+    })
+  } catch (err) {
+    passwordServerError.value = requestErrorMessage(
+      err,
+      'Não foi possível alterar a senha agora.',
+    )
+  } finally {
+    passwordSubmitting.value = false
+  }
+}
+
+function openDeleteDialog() {
+  deleteForm.password = ''
+  deleteForm.confirmUsername = ''
+  deleteErrors.value = {}
+  deleteServerError.value = ''
+  deleteOpen.value = true
+}
+
+function clearDeleteError(field: 'password' | 'confirmUsername') {
+  if (!deleteErrors.value[field]) return
+  deleteErrors.value = { ...deleteErrors.value, [field]: undefined }
+  deleteServerError.value = ''
+}
+
+function validateDeleteForm(): boolean {
+  const next: { password?: string; confirmUsername?: string } = {}
+  if (!deleteForm.password) {
+    next.password = 'Informe sua senha.'
+  }
+  const typed = deleteForm.confirmUsername.trim()
+  if (!typed) {
+    next.confirmUsername = 'Digite o nome de usuário para confirmar.'
+  } else if (typed !== profile.value?.username) {
+    next.confirmUsername = 'O nome digitado não confere com o seu login.'
+  }
+  deleteErrors.value = next
+  return Object.keys(next).length === 0
+}
+
+async function submitAccountDeletion() {
+  if (deleteSubmitting.value) return
+  deleteServerError.value = ''
+  if (!validateDeleteForm()) return
+
+  deleteSubmitting.value = true
+  try {
+    await deleteAccount(deleteForm.password, deleteForm.confirmUsername.trim())
+    deleteOpen.value = false
+    leaveAllowed = true
+    clearAuthToken()
+    userStore.clear()
+    toast.success('Conta excluída.')
+    await router.push({ name: 'home' })
+  } catch (err) {
+    deleteServerError.value = requestErrorMessage(
+      err,
+      'Não foi possível excluir a conta agora.',
+    )
+  } finally {
+    deleteSubmitting.value = false
+  }
 }
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -578,6 +716,22 @@ function cancelLeave() {
             </div>
           </section>
 
+          <section class="profile-panel" aria-labelledby="profile-security-title">
+            <header class="profile-panel__head">
+              <h2 id="profile-security-title">Segurança</h2>
+              <p>A senha que protege o seu login nesta mesa.</p>
+            </header>
+
+            <p class="field-hint">
+              Ao trocar a senha, você sai deste navegador e entra de novo com a senha nova.
+            </p>
+
+            <button type="button" class="btn btn-sm outline" @click="openPasswordDialog">
+              <Icon name="settings" :size="14" />
+              Alterar senha
+            </button>
+          </section>
+
           <section class="profile-panel" aria-labelledby="profile-account-title">
             <header class="profile-panel__head">
               <h2 id="profile-account-title">Conta</h2>
@@ -596,13 +750,29 @@ function cancelLeave() {
             </dl>
 
             <p class="field-hint">
-              O e-mail é somente leitura nesta versão. Troca de senha e exclusão de conta ainda não
-              estão disponíveis.
+              O e-mail é somente leitura nesta versão. A troca de senha fica em Segurança.
             </p>
 
             <button type="button" class="btn btn-sm btn-danger-outline" @click="logout">
               <Icon name="exit" :size="14" />
               Sair da conta
+            </button>
+          </section>
+
+          <section class="profile-panel profile-panel--danger" aria-labelledby="profile-danger-title">
+            <header class="profile-panel__head">
+              <h2 id="profile-danger-title">Zona de perigo</h2>
+              <p>Excluir a conta apaga o seu acesso e o conteúdo que pertence a você.</p>
+            </header>
+
+            <p class="danger-copy">
+              Mesas em que você é Mestre são apagadas com cenas, tokens e fichas. Nas mesas em que
+              você é jogador, a sua vaga e as suas fichas saem; os seus tokens passam para o Mestre.
+            </p>
+
+            <button type="button" class="btn btn-sm danger" @click="openDeleteDialog">
+              <Icon name="delete" :size="14" />
+              Excluir conta
             </button>
           </section>
         </div>
@@ -649,6 +819,148 @@ function cancelLeave() {
       <template #footer>
         <button type="button" class="btn ghost" @click="cancelLeave">Continuar editando</button>
         <button type="button" class="btn danger" @click="confirmLeave">Sair sem salvar</button>
+      </template>
+    </BaseDialog>
+
+    <BaseDialog v-model:open="passwordOpen" title="Alterar senha">
+      <form id="change-password-form" class="account-dialog" novalidate @submit.prevent="submitPasswordChange">
+        <p class="account-dialog__copy">
+          Informe a senha atual e escolha uma nova. Você vai sair deste navegador e entrar de novo.
+        </p>
+
+        <p v-if="passwordServerError" class="account-dialog__alert" role="alert">
+          {{ passwordServerError }}
+        </p>
+
+        <PasswordField
+          id="profile-password-current"
+          v-model="passwordForm.current"
+          label="Senha atual"
+          autocomplete="current-password"
+          :error="passwordErrors.current"
+          :disabled="passwordSubmitting"
+          @input="clearPasswordError('current')"
+        />
+
+        <PasswordField
+          id="profile-password-new"
+          v-model="passwordForm.next"
+          label="Nova senha"
+          autocomplete="new-password"
+          hint="Pelo menos 8 caracteres, diferente da senha atual."
+          :error="passwordErrors.next"
+          :disabled="passwordSubmitting"
+          @input="clearPasswordError('next')"
+        />
+
+        <PasswordField
+          id="profile-password-confirm"
+          v-model="passwordForm.confirm"
+          label="Repetir nova senha"
+          autocomplete="new-password"
+          :error="passwordErrors.confirm"
+          :disabled="passwordSubmitting"
+          @input="clearPasswordError('confirm')"
+        />
+      </form>
+
+      <template #footer>
+        <button
+          type="button"
+          class="btn ghost"
+          :disabled="passwordSubmitting"
+          @click="passwordOpen = false"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          form="change-password-form"
+          class="btn"
+          :disabled="passwordSubmitting"
+        >
+          {{ passwordSubmitting ? 'Alterando…' : 'Alterar senha' }}
+        </button>
+      </template>
+    </BaseDialog>
+
+    <BaseDialog
+      v-model:open="deleteOpen"
+      title="Excluir conta"
+      :close-on-backdrop="!deleteSubmitting"
+    >
+      <form id="delete-account-form" class="account-dialog" novalidate @submit.prevent="submitAccountDeletion">
+        <p class="account-dialog__warning" role="note">
+          <strong>Esta ação é permanente.</strong> Não há como recuperar a conta nem o conteúdo
+          apagado.
+        </p>
+
+        <p class="account-dialog__copy">
+          Para confirmar, digite o seu nome de usuário e a sua senha. Você será desconectado na
+          sequência.
+        </p>
+
+        <p v-if="deleteServerError" class="account-dialog__alert" role="alert">
+          {{ deleteServerError }}
+        </p>
+
+        <div class="field-group" :class="{ 'field-group--error': deleteErrors.confirmUsername }">
+          <label for="profile-delete-username">Nome de usuário</label>
+          <input
+            id="profile-delete-username"
+            v-model="deleteForm.confirmUsername"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            :disabled="deleteSubmitting"
+            :aria-invalid="deleteErrors.confirmUsername ? 'true' : undefined"
+            :aria-describedby="
+              deleteErrors.confirmUsername ? 'profile-delete-username-error' : undefined
+            "
+            @input="clearDeleteError('confirmUsername')"
+          />
+          <p
+            v-if="deleteErrors.confirmUsername"
+            id="profile-delete-username-error"
+            class="field-error"
+            role="alert"
+          >
+            {{ deleteErrors.confirmUsername }}
+          </p>
+          <p v-else class="field-hint">
+            O login exibido na seção Conta: <span class="mono">{{ profile?.username }}</span>
+          </p>
+        </div>
+
+        <PasswordField
+          id="profile-delete-password"
+          v-model="deleteForm.password"
+          label="Senha"
+          autocomplete="current-password"
+          :error="deleteErrors.password"
+          :disabled="deleteSubmitting"
+          @input="clearDeleteError('password')"
+        />
+      </form>
+
+      <template #footer>
+        <button
+          type="button"
+          class="btn ghost"
+          :disabled="deleteSubmitting"
+          @click="deleteOpen = false"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          form="delete-account-form"
+          class="btn danger"
+          :disabled="deleteSubmitting"
+        >
+          {{ deleteSubmitting ? 'Excluindo…' : 'Excluir conta' }}
+        </button>
       </template>
     </BaseDialog>
   </div>
@@ -1105,6 +1417,71 @@ function cancelLeave() {
   color: var(--text);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+.profile-panel--danger {
+  border-color: rgb(178 58 50 / 0.45);
+  border-top-color: var(--danger);
+  background:
+    linear-gradient(180deg, rgb(178 58 50 / 0.08), transparent 120px),
+    var(--panel);
+}
+
+.profile-panel--danger .profile-panel__head p {
+  color: var(--text-muted);
+}
+
+.danger-copy {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.account-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.account-dialog__copy {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.account-dialog__warning {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-left: 2px solid var(--danger);
+  background: rgb(178 58 50 / 0.12);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.account-dialog__warning strong {
+  color: var(--danger-ink);
+}
+
+.account-dialog__alert {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-left: 2px solid var(--danger);
+  background: rgb(178 58 50 / 0.12);
+  color: var(--danger-ink);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.account-dialog .field-group input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.account-dialog .field-group--error input {
+  border-color: var(--danger);
 }
 
 .save-bar {

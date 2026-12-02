@@ -749,6 +749,21 @@ export const zUpdateProfilePayload = z
     message: 'Informe ao menos um campo para atualizar.',
   });
 
+/** Troca de senha autenticada (não há fluxo de e-mail/reset ainda). */
+export const zChangePasswordPayload = z.object({
+  currentPassword: z.string().min(1, 'Informe a senha atual.').max(128),
+  newPassword: z
+    .string()
+    .min(8, 'A nova senha deve ter pelo menos 8 caracteres.')
+    .max(128),
+});
+
+/** Exclusão autenticada: senha + confirmação literal do nome de usuário. */
+export const zDeleteAccountPayload = z.object({
+  password: z.string().min(1, 'Informe a senha.').max(128),
+  confirmUsername: z.string().trim().min(1, 'Confirme o nome de usuário.').max(50),
+});
+
 // Systems -----------------------------------------------------------------
 export const zSystemKeyParams = z.object({
     key: trimmedString(1, 64),
@@ -972,6 +987,8 @@ export type CreateTokenTemplatePayload = z.infer<typeof zCreateTokenTemplate>;
 export type UpdateTokenTemplatePayload = z.infer<typeof zUpdateTokenTemplate>;
 export type TemplateListQuery = z.infer<typeof zTemplateListQuery>;
 export type UpdateProfilePayload = z.infer<typeof zUpdateProfilePayload>;
+export type ChangePasswordPayload = z.infer<typeof zChangePasswordPayload>;
+export type DeleteAccountPayload = z.infer<typeof zDeleteAccountPayload>;
 export type SystemKeyParams = z.infer<typeof zSystemKeyParams>;
 export type SystemIdParams = z.infer<typeof zSystemIdParams>;
 export type SystemDTO = z.infer<typeof zSystemDTO>;
@@ -1032,6 +1049,8 @@ export const schemas = {
   zUpdateTokenTemplate,
   zTemplateListQuery,
   zUpdateProfilePayload,
+  zChangePasswordPayload,
+  zDeleteAccountPayload,
   zSystemKeyParams,
   zSystemIdParams,
   zSystemDTO,

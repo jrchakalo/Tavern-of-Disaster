@@ -158,3 +158,40 @@ log. O relatório final fica em `docs/qa/PHASE6-BETA-REPORT.md`.
 - [x] Nenhum segredo/credencial em log ou no repositório.
 - [x] `v1.0.0-beta` criado após smoke externo (online 10/10 + mídia 8/8).
       Push das tags ainda depende da rede/GitHub (ver relatório de produção).
+
+## 10. Ciclo de conta (senha e exclusão)
+
+Rotas autenticadas (`Authorization: Bearer <jwt>`):
+
+### `PUT /api/users/me/password`
+
+Corpo: `{ "currentPassword": "...", "newPassword": "..." }`.
+
+- `200 { message: "Senha alterada." }` — hash refeito com bcrypt.
+- `400 { message: "Senha atual incorreta." }` — senha atual não confere.
+- `400` de validação — nova senha com menos de 8 caracteres; `"A nova senha não
+  pode ser igual à atual."` quando repete a atual.
+- O servidor nunca loga senha nem hash; só o `userId`.
+
+### `DELETE /api/users/me`
+
+Corpo: `{ "password": "...", "confirmUsername": "<username exato>" }`.
+
+- `200 { message: "Conta excluída." }`.
+- `400 { message: "Senha incorreta." }` ou
+  `{ message: "O nome de usuário não confere." }`; nesses casos nada é apagado.
+- Cascata: mesas em que o usuário é Mestre são removidas com cenas, tokens,
+  overlays, fichas, chat, rolagens e assets; nas mesas em que é jogador, a
+  participação sai e os tokens dele passam para o Mestre; fichas, templates,
+  assets e conteúdo autoral do usuário são apagados por último, junto com o
+  documento `User`.
+
+### Limitações conhecidas
+
+- **Não há reset de senha por e-mail.** A troca exige a senha atual e sessão
+  válida; não existe fluxo de “esqueci minha senha” nesta versão.
+- **JWT não é revogado.** O backend não mantém lista de tokens; após trocar a
+  senha, o frontend limpa a sessão local e pede login novo, mas tokens antigos
+  continuam válidos até expirar (`JWT_EXPIRES_IN`, padrão 6h). Excluir a conta
+  invalida o login, porque o documento `User` deixa de existir.
+- O e-mail é somente leitura no Perfil nesta versão.

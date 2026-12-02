@@ -18,6 +18,9 @@ const submitting = ref(false)
 const route = useRoute()
 const router = useRouter()
 
+const notice = computed(() =>
+  typeof route.query.message === 'string' ? route.query.message : '',
+)
 const redirectTarget = computed(() => resolveSafeRedirect(route.query.redirect, ''))
 const hasRedirect = computed(() => Boolean(redirectTarget.value))
 const registerTarget = computed(() =>
@@ -110,6 +113,8 @@ async function handleLogin() {
         Você está a um passo de voltar para a mesa do convite.
       </p>
 
+      <p v-if="notice" class="auth-form__notice" role="status">{{ notice }}</p>
+
       <p v-if="formError" class="auth-form__alert" role="alert">{{ formError }}</p>
 
       <div class="field-group" :class="{ 'field-group--error': errors.identifier }">
@@ -201,6 +206,16 @@ async function handleLogin() {
 .auth-form__context :deep(svg) {
   margin-top: 2px;
   color: var(--accent-ink);
+}
+
+.auth-form__notice {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-left: 2px solid var(--accent-ink);
+  background: rgb(47 108 132 / 0.1);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .auth-form__alert {
