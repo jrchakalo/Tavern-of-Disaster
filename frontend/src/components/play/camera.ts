@@ -95,3 +95,21 @@ export function centerOnPoint(
 export function isCameraIdentity(state: CameraState): boolean {
   return state.scale === MIN_ZOOM && state.x === 0 && state.y === 0;
 }
+
+/**
+ * Escala inicial “tática” do tabuleiro no celular.
+ *
+ * O enquadramento que mostra o mapa inteiro deixa células de ~18 px num mapa
+ * 20×20 a 390 px. Para o jogador, a visão inicial prioriza toque e leitura:
+ * pelo menos `targetCellPx` por quadrado, limitada pelo `MAX_ZOOM`. Em telas
+ * grandes (célula já confortável) devolve `MIN_ZOOM`, preservando o mapa
+ * inteiro. O botão “Ver mapa inteiro” continua disponível.
+ */
+export function tacticalViewScale(
+  squareSize: number,
+  targetCellPx = 34,
+): number {
+  if (!Number.isFinite(squareSize) || squareSize <= 0) return MIN_ZOOM;
+  const target = Number.isFinite(targetCellPx) && targetCellPx > 0 ? targetCellPx : 34;
+  return clampZoom(Math.max(MIN_ZOOM, target / squareSize));
+}

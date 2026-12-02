@@ -6,14 +6,14 @@
 
   <p>
     <a href="https://tavernofdisaster.vercel.app"><img alt="Produção" src="https://img.shields.io/badge/produção-online-5C9B85?style=flat-square" /></a>
-    <img alt="Versão" src="https://img.shields.io/badge/versão-v1.1.5--design-D9B45B?style=flat-square" />
+    <img alt="Versão" src="https://img.shields.io/badge/versão-v1.1.6--design-D9B45B?style=flat-square" />
     <a href="https://github.com/jrchakalo/Tavern-of-Disaster/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/badge/CI-passing-5C9B85?style=flat-square&logo=github" /></a>
     <img alt="Licença" src="https://img.shields.io/badge/licença-MIT-2F6C84?style=flat-square" />
   </p>
   <p>
     <img alt="Backend" src="https://img.shields.io/badge/backend-296%20testes-7FB6C9?style=flat-square" />
-    <img alt="Frontend" src="https://img.shields.io/badge/frontend-579%20testes-7FB6C9?style=flat-square" />
-    <img alt="E2E" src="https://img.shields.io/badge/E2E-83%2F83-7FB6C9?style=flat-square" />
+    <img alt="Frontend" src="https://img.shields.io/badge/frontend-580%20testes-7FB6C9?style=flat-square" />
+    <img alt="E2E" src="https://img.shields.io/badge/E2E-84%2F84-7FB6C9?style=flat-square" />
     <img alt="axe" src="https://img.shields.io/badge/axe-11%2F11%20AA-7FB6C9?style=flat-square" />
   </p>
 
@@ -92,7 +92,8 @@ O servidor é a fonte da verdade. Toda mutação de estado passa por revisão, a
 
 ### Jogador
 - Shell mobile próprio (`/play/:id`) com **bottom nav**: Mesa · Ficha · Dados · Chat · Chamada.
-- Tabuleiro com pinça/pan, “centralizar em mim”, anel “Você”, confirmação de movimento e **Desfazer** por 5 s.
+- Tabuleiro com pinça/pan, anel “Você”, confirmação de movimento e **Desfazer** por 5 s.
+- Enquadramento inicial **tático** no celular (célula confortável para toque, centrada no seu token) com **Ver mapa inteiro** a um toque.
 - Turno visível, movimento restante e “Encerrar turno”; sem telemetria de `rev`/role na interface.
 - **Régua e ping:** medir dois quadrados, distância em metros e ping compartilhado com a mesa.
 - Ficha com criação real, abas fixas e salvamento com guarda de alterações.
@@ -228,15 +229,19 @@ cd tests/e2e && E2E_CHANNEL=chrome npx playwright test
 
 # caos — 6 clientes headless, sem divergência de revisão
 cd tests/e2e && node chaos/run.mjs
+
+# soak de sessão longa — 30 min, 6 clientes, reconexões e convergência
+cd tests/e2e && SOAK_MINUTES=30 node ../sim/soak.mjs
 ```
 
 | Gate | Resultado atual |
 |---|---|
 | Backend | **296/296** |
-| Frontend | **579/579** |
-| E2E | **83/83** |
+| Frontend | **580/580** |
+| E2E | **84/84** |
 | axe (11 rotas, inclui `/profile` e `/play` a 320 px) | **0 critical/serious** |
 | Caos (6 clientes) | **PASS** |
+| Soak (30 min, 6 clientes) | **PASS** |
 | CI (GitHub Actions) | **verde** |
 | Contraste | **45/45 AA** |
 

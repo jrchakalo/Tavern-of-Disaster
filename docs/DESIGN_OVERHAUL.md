@@ -275,7 +275,7 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
 - [x] TV legível a 3 m, sem debug; dado aparece na TV/jogador.
 - [x] Contraste AA, teclado, foco, labels, toasts, 44 px, 320 px, reduced motion.
       (guard `npm run check:contrast`; auditoria axe final em D6a.)
-- [x] E2E (83/83), caos, axe (11/11 rotas), unitários e build verdes.
+- [x] E2E (84/84), caos, axe (11/11 rotas), unitários e build verdes.
 - [x] Deploy Render/Vercel e smoke de produção (2026-11-17).
 
 ### 8.1 Resultados dos gates (2026-11-21)
@@ -283,11 +283,11 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
 | Gate | Resultado |
 |---|---|
 | Backend (Jest) | **296/296** |
-| Frontend (Vitest) | **579/579** |
+| Frontend (Vitest) | **580/580** |
 | Type-check + build | verdes |
 | ESLint (frontend) | 0 erros |
 | Contraste (`check:contrast`) | 45/45 pares AA |
-| E2E (Playwright, Chrome) | **83/83** |
+| E2E (Playwright, Chrome) | **84/84** |
 | axe (11 rotas) | **0 critical/serious** |
 | Caos (6 clientes) | **PASS** |
 | Assets públicos | 256 KB |
@@ -322,6 +322,10 @@ do PO e merge `--no-ff`. A produção só é atualizada após a onda D6.
   `aria-expanded`/`aria-controls` no Histórico, pill de chamada com 44 px,
   “Entrar com código” único no lobby, anúncio de redirecionamento único e
   timeout/erro com retry para imagem externa no celular.
+- Enquadramento móvel: o tabuleiro do jogador abre em visão tática (célula
+  mínima de ~34 px, centrada no token) e oferece “Ver mapa inteiro”; mapas
+  grandes deixam de abrir com células de ~18 px. O aviso de cena sem mapa saiu
+  de dentro da câmera e virou um chip fixo, sem escalar com o zoom.
 
 ## 9. Invariantes
 

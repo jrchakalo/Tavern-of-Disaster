@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import GridLayer from '../GridLayer.vue';
 import type { AuraInfo, GridSquare, TokenInfo } from '../../types';
 import {
@@ -27,6 +27,8 @@ import {
   clampOffset,
   MIN_ZOOM,
   MAX_ZOOM,
+  isCameraIdentity,
+  tacticalViewScale,
   zoomAround,
   type CameraState,
 } from './camera';
@@ -304,6 +306,40 @@ function centerOnMe() {
   };
   applyCamera(centerOnPoint(point, targetScale, canvasSize(), viewportSize()));
 }
+
+const AUTO_FRAME_CELL_PX = 34;
+let autoFrameKey = '';
+
+/**
+ * Enquadramento inicial do celular: se o mapa inteiro deixa a célula pequena
+ * demais para tocar, abre já próximo do token (ou do centro) em vez de
+ * mostrar 20×20 a ~18 px. Uma vez por mapa/grade; não briga com o jogador que
+ * já deu pan/zoom. “Ver mapa inteiro” volta ao enquadramento completo.
+ */
+function maybeAutoFrame() {
+  const size = boardSize.value.squareSize;
+  if (!(size > 0)) return;
+  const key = `${props.mapUrl ?? ''}|${props.gridWidth}x${props.gridHeight}`;
+  if (autoFrameKey === key) return;
+  autoFrameKey = key;
+  if (!isCameraIdentity(camera)) return;
+  const target = tacticalViewScale(size, AUTO_FRAME_CELL_PX);
+  if (target <= MIN_ZOOM + 0.001) return;
+  const entry = activeEntry.value;
+  const point = entry
+    ? {
+        x: (entry.col + entry.footprint / 2) * size,
+        y: (entry.row + entry.footprint / 2) * size,
+      }
+    : { x: boardSize.value.width / 2, y: boardSize.value.height / 2 };
+  applyCamera(centerOnPoint(point, target, canvasSize(), viewportSize()));
+}
+
+watch(
+  () => [boardSize.value.squareSize, props.mapUrl, props.gridWidth, props.gridHeight] as const,
+  maybeAutoFrame,
+  { immediate: true, flush: 'post' },
+);
 
 function centerOnToken(tokenId: string) {
   const entry = entries.value.find((candidate) => candidate.token._id === tokenId);
@@ -622,9 +658,6 @@ const pingList = computed(() => {
         @contextmenu.prevent
       >
         <img v-if="mapUrl" class="board-map" :src="mapUrl" alt="" draggable="false" />
-        <div v-else class="board-placeholder">
-          <span>O Mestre ainda não definiu o mapa desta cena.</span>
-        </div>
 
         <GridLayer
           v-if="boardSize.width > 0"
@@ -736,6 +769,10 @@ const pingList = computed(() => {
       </div>
     </div>
 
+    <div v-if="!mapUrl" class="board-placeholder">
+      <span>O Mestre ainda não definiu o mapa desta cena.</span>
+    </div>
+
     <div class="board-camera-controls" role="group" aria-label="Câmera do tabuleiro">
       <button
         type="button"
@@ -770,6 +807,18 @@ const pingList = computed(() => {
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
         </svg>
         <span>Centralizar</span>
+      </button>
+      <button
+        type="button"
+        class="board-camera-controls__btn"
+        aria-label="Ver mapa inteiro"
+        title="Ver mapa inteiro"
+        @pointerdown.stop
+        @click.stop="resetCamera"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+        </svg>
       </button>
       <span v-if="camera.scale > 1" class="board-camera-controls__scale" aria-live="polite">
         {{ zoomLabel }}
@@ -834,14 +883,19 @@ const pingList = computed(() => {
 
 .board-placeholder {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  text-align: center;
+  bottom: 10px;
+  left: 50%;
+  z-index: 5;
+  max-width: min(70%, 320px);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: rgb(18 23 26 / 0.92);
+  transform: translateX(-50%);
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  text-align: center;
+  pointer-events: none;
 }
 
 .board-grid {
